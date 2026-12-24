@@ -1,0 +1,30 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: campuscare-backend
+  config:
+    import: optional:file:.env[.properties]
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+app:
+  firebase:
+    enabled: ${FIREBASE_ENABLED:true}
+    credentials-path: ${FIREBASE_CREDENTIALS:}
+    storage-bucket: ${FIREBASE_STORAGE_BUCKET:}
+    api-key: ${FIREBASE_API_KEY:}
+  jwt:
+    secret: ${JWT_SECRET:campuscare-dev-only-secret-key-please-change-in-production-32chars}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8081,http://localhost:5173,http://localhost:3000}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html

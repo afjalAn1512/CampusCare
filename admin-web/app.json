@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "CampusCare Admin",
+    "slug": "campuscare-admin-web",
+    "version": "0.1.0",
+    "scheme": "campuscare-admin",
+    "platforms": ["web"],
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

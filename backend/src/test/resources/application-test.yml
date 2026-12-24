@@ -1,0 +1,6 @@
+app:
+  firebase:
+    enabled: false
+  jwt:
+    secret: test-only-jwt-secret-key-with-more-than-32-bytes-length
+    expiration-ms: 86400000
