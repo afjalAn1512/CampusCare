@@ -13,11 +13,13 @@ import { logoutApi } from '../src/api/auth.api';
 import { ComplaintLocationFields } from '../src/components/ComplaintLocationFields';
 import { StatusBadge } from '../src/components/StatusBadge';
 import { useCreateComplaint, useMaintenance, useMyComplaints } from '../src/hooks/useComplaints';
+import { useResponsive } from '../src/hooks/useResponsive';
 import { useAuthStore } from '../src/store/authStore';
 import { COLORS, formatDate } from '../src/utils/constants';
 
 export default function StudentPortalScreen() {
   const router = useRouter();
+  const { isMobile } = useResponsive();
   const { token, user, hydrated, logout } = useAuthStore();
 
   const [category, setCategory] = useState('');
@@ -95,10 +97,12 @@ export default function StudentPortalScreen() {
   const complaints = myComplaintsQuery.data ?? [];
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView contentContainerStyle={[styles.page, isMobile ? styles.pageMobile : null]}>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.brand}>CampusCare — Student Panel</Text>
+        <View style={styles.headerInfo}>
+          <Text style={[styles.brand, isMobile ? styles.brandMobile : null]}>
+            CampusCare — Student Panel
+          </Text>
           <Text style={styles.sub}>
             Welcome, {user.name} ({user.email})
           </Text>
@@ -108,7 +112,7 @@ export default function StudentPortalScreen() {
         </Pressable>
       </View>
 
-      <View style={styles.card}>
+      <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
         <Text style={styles.sectionTitle}>Submit New Complaint</Text>
         {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
 
@@ -137,7 +141,7 @@ export default function StudentPortalScreen() {
         <Pressable
           onPress={handleSubmit}
           disabled={createMutation.isPending}
-          style={styles.primaryBtn}
+          style={[styles.primaryBtn, isMobile ? styles.primaryBtnMobile : null]}
         >
           <Text style={styles.primaryBtnText}>
             {createMutation.isPending ? 'Submitting...' : 'Submit Complaint'}
@@ -145,7 +149,7 @@ export default function StudentPortalScreen() {
         </Pressable>
       </View>
 
-      <View style={styles.card}>
+      <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
         <Text style={styles.sectionTitle}>My Complaints ({complaints.length})</Text>
         {myComplaintsQuery.isLoading ? (
           <ActivityIndicator color={COLORS.primary} />
@@ -188,6 +192,10 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
+  pageMobile: {
+    padding: 14,
+    gap: 14,
+  },
   header: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -195,7 +203,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  headerInfo: {
+    flex: 1,
+    minWidth: 200,
+  },
   brand: { fontSize: 22, fontWeight: '800', color: COLORS.primary },
+  brandMobile: { fontSize: 19 },
   sub: { fontSize: 13, color: COLORS.textMuted },
   logoutBtn: {
     backgroundColor: COLORS.danger,
@@ -211,6 +224,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 18,
     gap: 12,
+  },
+  cardMobile: {
+    padding: 14,
   },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: COLORS.text },
   feedback: { fontSize: 13, fontWeight: '600', color: COLORS.primary },
@@ -243,6 +259,10 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 8,
     alignSelf: 'flex-start',
+    alignItems: 'center',
+  },
+  primaryBtnMobile: {
+    alignSelf: 'stretch',
   },
   primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
   list: { gap: 10 },
@@ -255,11 +275,12 @@ const styles = StyleSheet.create({
   },
   itemHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
   },
-  itemTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, flex: 1 },
+  itemTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, flex: 1, minWidth: 150 },
   muted: { fontSize: 13, color: COLORS.textMuted },
   desc: { fontSize: 14, color: COLORS.text },
 });

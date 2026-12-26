@@ -16,10 +16,12 @@ import {
   type DropdownOption,
 } from '../src/components/SearchableDropdown';
 import { useDepartments } from '../src/hooks/useComplaints';
+import { useResponsive } from '../src/hooks/useResponsive';
 import { COLORS } from '../src/utils/constants';
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const { isMobile } = useResponsive();
   const [role, setRole] = useState<'STUDENT' | 'STAFF'>('STUDENT');
   const [studentId, setStudentId] = useState('');
   const [department, setDepartment] = useState('');
@@ -101,8 +103,11 @@ export default function RegisterScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.card}>
+    <ScrollView
+      contentContainerStyle={[styles.page, isMobile ? styles.pageMobile : null]}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
         <Text style={styles.brand}>CampusCare</Text>
         <Text style={styles.subtitle}>Create Student or Staff Account</Text>
 
@@ -243,6 +248,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
+  pageMobile: {
+    padding: 14,
+  },
   card: {
     width: '100%',
     maxWidth: 460,
@@ -252,6 +260,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 28,
     gap: 14,
+  },
+  cardMobile: {
+    padding: 18,
   },
   brand: {
     fontSize: 28,

@@ -10,9 +10,11 @@ import {
 } from 'react-native';
 import { DEFAULT_MAINTENANCE_CONFIG } from '../../src/api/maintenance.api';
 import { useMaintenance, useUpdateMaintenance } from '../../src/hooks/useComplaints';
+import { useResponsive } from '../../src/hooks/useResponsive';
 import { COLORS } from '../../src/utils/constants';
 
 export default function AdminMaintenancePage() {
+  const { isMobile } = useResponsive();
   const maintenanceQuery = useMaintenance();
   const updateMutation = useUpdateMaintenance();
 
@@ -54,7 +56,7 @@ export default function AdminMaintenancePage() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>Maintenance Mode</Text>
+      <Text style={[styles.heading, isMobile ? styles.headingMobile : null]}>Maintenance Mode</Text>
 
       {feedback ? (
         <View style={styles.successBox}>
@@ -67,7 +69,7 @@ export default function AdminMaintenancePage() {
         </View>
       ) : null}
 
-      <View style={styles.card}>
+      <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
         {maintenanceQuery.isLoading ? (
           <ActivityIndicator color={COLORS.primary} />
         ) : (
@@ -119,7 +121,7 @@ export default function AdminMaintenancePage() {
             <Pressable
               onPress={handleSave}
               disabled={updateMutation.isPending}
-              style={styles.primaryBtn}
+              style={[styles.primaryBtn, isMobile ? styles.primaryBtnMobile : null]}
             >
               <Text style={styles.primaryBtnText}>
                 {updateMutation.isPending ? 'Saving...' : 'Save to Firebase (appConfig/maintenance)'}
@@ -135,12 +137,14 @@ export default function AdminMaintenancePage() {
 const styles = StyleSheet.create({
   container: { gap: 16 },
   heading: { fontSize: 24, fontWeight: '700', color: COLORS.text },
+  headingMobile: { fontSize: 20 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
   successBox: { backgroundColor: '#DCFCE7', borderRadius: 8, padding: 12 },
   successText: { color: '#166534', fontSize: 13, fontWeight: '600' },
   errorBox: { backgroundColor: '#FEE2E2', borderRadius: 8, padding: 12 },
   errorText: { color: COLORS.danger, fontSize: 13, fontWeight: '600' },
   card: {
+    width: '100%',
     maxWidth: 640,
     backgroundColor: COLORS.surface,
     borderRadius: 12,
@@ -148,6 +152,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 20,
     gap: 14,
+  },
+  cardMobile: {
+    padding: 14,
   },
   toggleRow: {
     flexDirection: 'row',
@@ -180,6 +187,10 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 8,
     alignSelf: 'flex-start',
+    alignItems: 'center',
+  },
+  primaryBtnMobile: {
+    alignSelf: 'stretch',
   },
   primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
 });

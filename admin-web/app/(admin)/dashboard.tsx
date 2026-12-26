@@ -4,10 +4,12 @@ import { useRouter } from 'expo-router';
 import { StatCard } from '../../src/components/StatCard';
 import { StatusBadge } from '../../src/components/StatusBadge';
 import { useComplaints, useReportSummary } from '../../src/hooks/useComplaints';
+import { useResponsive } from '../../src/hooks/useResponsive';
 import { COLORS, formatDate } from '../../src/utils/constants';
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const { isMobile } = useResponsive();
   const summaryQuery = useReportSummary();
   const complaintsQuery = useComplaints({});
 
@@ -15,7 +17,7 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>Admin Dashboard</Text>
+      <Text style={[styles.heading, isMobile ? styles.headingMobile : null]}>Admin Dashboard</Text>
 
       {summaryQuery.isLoading ? (
         <ActivityIndicator size="large" color={COLORS.primary} />
@@ -26,7 +28,7 @@ export default function DashboardScreen() {
           </Text>
         </View>
       ) : (
-        <View style={styles.statsRow}>
+        <View style={[styles.statsRow, isMobile ? styles.statsRowMobile : null]}>
           <StatCard
             label="Total"
             value={summaryQuery.data?.total ?? 0}
@@ -54,7 +56,7 @@ export default function DashboardScreen() {
         </View>
       )}
 
-      <View style={styles.panel}>
+      <View style={[styles.panel, isMobile ? styles.panelMobile : null]}>
         <View style={styles.panelHeader}>
           <Text style={styles.panelTitle}>Recent Complaints</Text>
           <Pressable
@@ -110,10 +112,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
   },
+  headingMobile: {
+    fontSize: 20,
+  },
   statsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 16,
+  },
+  statsRowMobile: {
+    gap: 10,
   },
   panel: {
     backgroundColor: COLORS.surface,
@@ -123,10 +131,16 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 14,
   },
+  panelMobile: {
+    padding: 14,
+    gap: 12,
+  },
   panelHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   panelTitle: {
     fontSize: 17,
@@ -143,6 +157,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 14,
@@ -150,13 +165,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: '#FAFBFD',
-    gap: 12,
+    gap: 10,
   },
   rowPressed: {
     opacity: 0.85,
   },
   rowMain: {
     flex: 1,
+    minWidth: 180,
     gap: 4,
   },
   rowTitle: {

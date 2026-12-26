@@ -2,11 +2,13 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { logoutApi } from '../../src/api/auth.api';
+import { useResponsive } from '../../src/hooks/useResponsive';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/utils/constants';
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { isMobile } = useResponsive();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
 
@@ -21,9 +23,9 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>Admin Profile</Text>
+      <Text style={[styles.heading, isMobile ? styles.headingMobile : null]}>Admin Profile</Text>
 
-      <View style={styles.card}>
+      <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
         <View style={styles.row}>
           <Text style={styles.label}>Name</Text>
           <Text style={styles.value}>{user?.name ?? 'Admin'}</Text>
@@ -63,7 +65,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
   },
+  headingMobile: {
+    fontSize: 20,
+  },
   card: {
+    width: '100%',
     maxWidth: 520,
     backgroundColor: COLORS.surface,
     borderRadius: 12,
@@ -72,10 +78,15 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 14,
   },
+  cardMobile: {
+    padding: 16,
+  },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
@@ -89,6 +100,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.text,
     fontWeight: '600',
+    flexShrink: 1,
   },
   roleBadge: {
     fontSize: 12,

@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  info: { flex: 1, minWidth: 220, gap: 4 },
+  info: { flex: 1, minWidth: 180, gap: 4 },
   nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   name: { fontSize: 15, fontWeight: '700', color: COLORS.text },
   idBadge: {
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   statusApproved: { backgroundColor: '#DCFCE7', color: '#166534' },
   statusRejected: { backgroundColor: '#FEE2E2', color: '#991B1B' },
   meta: { fontSize: 13, color: COLORS.textMuted },
-  actions: { flexDirection: 'row', gap: 8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   approveBtn: {
     backgroundColor: '#16A34A',
     paddingHorizontal: 14,

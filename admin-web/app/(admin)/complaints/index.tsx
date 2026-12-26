@@ -2,22 +2,23 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ComplaintLocationFields } from '../../../src/components/ComplaintLocationFields';
 import { StatusBadge } from '../../../src/components/StatusBadge';
 import { useCategories, useComplaints, useCreateComplaint } from '../../../src/hooks/useComplaints';
+import { useResponsive } from '../../../src/hooks/useResponsive';
 import { COLORS, formatDate, STATUS_META, STATUSES } from '../../../src/utils/constants';
 
 export default function ComplaintsListScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const isCompact = width < 768;
+  const { isDesktop, isMobile } = useResponsive();
+  const isCompact = !isDesktop;
 
   const params = useLocalSearchParams<{ status?: string; category?: string; q?: string }>();
   const [status, setStatus] = useState<string>(params.status ?? '');
@@ -62,7 +63,7 @@ export default function ComplaintsListScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <Text style={styles.heading}>All Complaints</Text>
+        <Text style={[styles.heading, isMobile ? styles.headingMobile : null]}>All Complaints</Text>
         <Pressable
           onPress={() => {
             setFormFeedback(null);
@@ -188,7 +189,7 @@ export default function ComplaintsListScreen() {
                 style={styles.mobileCard}
               >
                 <View style={styles.mobileCardHeader}>
-                  <Text style={styles.titleText}>{c.title}</Text>
+                  <Text style={[styles.titleText, styles.mobileCardTitle]}>{c.title}</Text>
                   <StatusBadge status={c.status} />
                 </View>
                 <Text style={styles.metaText}>
@@ -199,42 +200,44 @@ export default function ComplaintsListScreen() {
             ))}
           </View>
         ) : (
-          <View>
-            <View style={[styles.tableRow, styles.tableHeader]}>
-              <Text style={[styles.cell, styles.colId, styles.headerText]}>ID</Text>
-              <Text style={[styles.cell, styles.colStudent, styles.headerText]}>Student</Text>
-              <Text style={[styles.cell, styles.colCategory, styles.headerText]}>Category</Text>
-              <Text style={[styles.cell, styles.colRoom, styles.headerText]}>Room</Text>
-              <Text style={[styles.cell, styles.colTitle, styles.headerText]}>Title</Text>
-              <Text style={[styles.cell, styles.colStatus, styles.headerText]}>Status</Text>
-              <Text style={[styles.cell, styles.colDate, styles.headerText]}>Date</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={styles.tableWrap}>
+              <View style={[styles.tableRow, styles.tableHeader]}>
+                <Text style={[styles.cell, styles.colId, styles.headerText]}>ID</Text>
+                <Text style={[styles.cell, styles.colStudent, styles.headerText]}>Student</Text>
+                <Text style={[styles.cell, styles.colCategory, styles.headerText]}>Category</Text>
+                <Text style={[styles.cell, styles.colRoom, styles.headerText]}>Room</Text>
+                <Text style={[styles.cell, styles.colTitle, styles.headerText]}>Title</Text>
+                <Text style={[styles.cell, styles.colStatus, styles.headerText]}>Status</Text>
+                <Text style={[styles.cell, styles.colDate, styles.headerText]}>Date</Text>
+              </View>
+              {complaints.map((c) => (
+                <Pressable
+                  key={c.complaintId}
+                  onPress={() => router.push(`/complaints/${c.complaintId}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open complaint ${c.title}`}
+                  style={({ pressed }) => [styles.tableRow, pressed ? styles.rowPressed : null]}
+                >
+                  <Text style={[styles.cell, styles.colId]} numberOfLines={1}>
+                    {c.complaintId}
+                  </Text>
+                  <Text style={[styles.cell, styles.colStudent]} numberOfLines={1}>
+                    {c.studentName ?? c.userId}
+                  </Text>
+                  <Text style={[styles.cell, styles.colCategory]}>{c.category}</Text>
+                  <Text style={[styles.cell, styles.colRoom]}>{c.location}</Text>
+                  <Text style={[styles.cell, styles.colTitle, styles.titleText]} numberOfLines={1}>
+                    {c.title}
+                  </Text>
+                  <View style={styles.colStatus}>
+                    <StatusBadge status={c.status} />
+                  </View>
+                  <Text style={[styles.cell, styles.colDate]}>{formatDate(c.createdAt)}</Text>
+                </Pressable>
+              ))}
             </View>
-            {complaints.map((c) => (
-              <Pressable
-                key={c.complaintId}
-                onPress={() => router.push(`/complaints/${c.complaintId}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`Open complaint ${c.title}`}
-                style={({ pressed }) => [styles.tableRow, pressed ? styles.rowPressed : null]}
-              >
-                <Text style={[styles.cell, styles.colId]} numberOfLines={1}>
-                  {c.complaintId}
-                </Text>
-                <Text style={[styles.cell, styles.colStudent]} numberOfLines={1}>
-                  {c.studentName ?? c.userId}
-                </Text>
-                <Text style={[styles.cell, styles.colCategory]}>{c.category}</Text>
-                <Text style={[styles.cell, styles.colRoom]}>{c.location}</Text>
-                <Text style={[styles.cell, styles.colTitle, styles.titleText]} numberOfLines={1}>
-                  {c.title}
-                </Text>
-                <View style={styles.colStatus}>
-                  <StatusBadge status={c.status} />
-                </View>
-                <Text style={[styles.cell, styles.colDate]}>{formatDate(c.createdAt)}</Text>
-              </Pressable>
-            ))}
-          </View>
+          </ScrollView>
         )}
       </View>
     </View>
@@ -250,8 +253,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
   },
+  headingMobile: {
+    fontSize: 20,
+  },
   headerRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 12,
@@ -343,6 +350,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 16,
   },
+  tableWrap: {
+    minWidth: 760,
+    width: '100%',
+  },
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -392,9 +403,14 @@ const styles = StyleSheet.create({
   },
   mobileCardHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
+  },
+  mobileCardTitle: {
+    flex: 1,
+    minWidth: 160,
   },
   metaText: {
     fontSize: 13,

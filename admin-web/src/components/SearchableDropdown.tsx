@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { COLORS } from '../utils/constants';
@@ -38,6 +39,9 @@ export function SearchableDropdown({
 }: SearchableDropdownProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const { width, height } = useWindowDimensions();
+  const isMobile = width < 640;
+  const maxCardHeight = Math.min(440, Math.max(240, Math.floor(height * 0.8)));
 
   const selected = useMemo(
     () => options.find((o) => o.value === value || o.label === value),
@@ -86,8 +90,14 @@ export function SearchableDropdown({
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={handleClose}>
-        <Pressable style={styles.backdrop} onPress={handleClose}>
-          <Pressable style={styles.overlayCard} onPress={() => {}}>
+        <Pressable
+          style={[styles.backdrop, isMobile ? styles.backdropMobile : null]}
+          onPress={handleClose}
+        >
+          <Pressable
+            style={[styles.overlayCard, { maxHeight: maxCardHeight }]}
+            onPress={() => {}}
+          >
             <View style={styles.searchWrap}>
               <Text style={styles.searchIcon}>🔍</Text>
               <TextInput
@@ -165,6 +175,9 @@ export function MultiSearchableDropdown({
 }: MultiSearchableDropdownProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const { width, height } = useWindowDimensions();
+  const isMobile = width < 640;
+  const maxCardHeight = Math.min(440, Math.max(240, Math.floor(height * 0.8)));
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -225,8 +238,14 @@ export function MultiSearchableDropdown({
       ) : null}
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={handleClose}>
-        <Pressable style={styles.backdrop} onPress={handleClose}>
-          <Pressable style={styles.overlayCard} onPress={() => {}}>
+        <Pressable
+          style={[styles.backdrop, isMobile ? styles.backdropMobile : null]}
+          onPress={handleClose}
+        >
+          <Pressable
+            style={[styles.overlayCard, { maxHeight: maxCardHeight }]}
+            onPress={() => {}}
+          >
             <View style={styles.searchWrap}>
               <Text style={styles.searchIcon}>🔍</Text>
               <TextInput
@@ -322,6 +341,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
+  },
+  backdropMobile: {
+    padding: 12,
   },
   overlayCard: {
     width: '100%',

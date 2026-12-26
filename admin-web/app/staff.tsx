@@ -19,12 +19,14 @@ import {
   useMyComplaints,
   useUpdateStatus,
 } from '../src/hooks/useComplaints';
+import { useResponsive } from '../src/hooks/useResponsive';
 import { useAuthStore } from '../src/store/authStore';
 import type { Status } from '../src/types';
 import { COLORS, formatDate, STATUS_META, STATUSES } from '../src/utils/constants';
 
 export default function StaffPortalScreen() {
   const router = useRouter();
+  const { isMobile } = useResponsive();
   const { token, user, hydrated, logout } = useAuthStore();
 
   const [remarksById, setRemarksById] = useState<Record<string, string>>({});
@@ -124,10 +126,12 @@ export default function StaffPortalScreen() {
   const myComplaints = myComplaintsQuery.data ?? [];
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView contentContainerStyle={[styles.page, isMobile ? styles.pageMobile : null]}>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.brand}>CampusCare — Staff Panel</Text>
+        <View style={styles.headerInfo}>
+          <Text style={[styles.brand, isMobile ? styles.brandMobile : null]}>
+            CampusCare — Staff Panel
+          </Text>
           <Text style={styles.sub}>
             {user.name} • Dept: {user.department ?? 'General'} • {user.email}
             {user.phone ? ` • ${user.phone}` : ''}
@@ -155,7 +159,7 @@ export default function StaffPortalScreen() {
       ) : null}
 
       {showRegisterForm ? (
-        <View style={styles.card}>
+        <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
           <Text style={styles.sectionTitle}>Register New Complaint</Text>
 
           <ComplaintLocationFields
@@ -183,7 +187,7 @@ export default function StaffPortalScreen() {
           <Pressable
             onPress={handleSubmitComplaint}
             disabled={createComplaintMutation.isPending}
-            style={styles.primaryBtn}
+            style={[styles.primaryBtn, isMobile ? styles.primaryBtnMobile : null]}
           >
             <Text style={styles.primaryBtnText}>
               {createComplaintMutation.isPending ? 'Submitting...' : 'Submit Complaint'}
@@ -192,7 +196,7 @@ export default function StaffPortalScreen() {
         </View>
       ) : null}
 
-      <View style={styles.card}>
+      <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
         <Text style={styles.sectionTitle}>Assigned Complaints ({assignedComplaints.length})</Text>
         {assignedQuery.isLoading ? (
           <ActivityIndicator color={COLORS.primary} />
@@ -251,7 +255,7 @@ export default function StaffPortalScreen() {
         )}
       </View>
 
-      <View style={styles.card}>
+      <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
         <Text style={styles.sectionTitle}>My Submitted Complaints ({myComplaints.length})</Text>
         {myComplaintsQuery.isLoading ? (
           <ActivityIndicator color={COLORS.primary} />
@@ -295,6 +299,10 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
+  pageMobile: {
+    padding: 14,
+    gap: 14,
+  },
   header: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -302,12 +310,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  headerInfo: {
+    flex: 1,
+    minWidth: 200,
+  },
   headerActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     alignItems: 'center',
   },
   brand: { fontSize: 22, fontWeight: '800', color: COLORS.primary },
+  brandMobile: { fontSize: 19 },
   sub: { fontSize: 13, color: COLORS.textMuted },
   primaryBtn: {
     backgroundColor: COLORS.primary,
@@ -315,6 +329,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
     alignSelf: 'flex-start',
+    alignItems: 'center',
+  },
+  primaryBtnMobile: {
+    alignSelf: 'stretch',
+    paddingVertical: 11,
   },
   primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   logoutBtn: {
@@ -334,6 +353,9 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 12,
   },
+  cardMobile: {
+    padding: 14,
+  },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: COLORS.text },
   list: { gap: 12 },
   item: {
@@ -345,11 +367,12 @@ const styles = StyleSheet.create({
   },
   itemHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
   },
-  itemTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, flex: 1 },
+  itemTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, flex: 1, minWidth: 150 },
   muted: { fontSize: 13, color: COLORS.textMuted },
   desc: { fontSize: 14, color: COLORS.text },
   input: {

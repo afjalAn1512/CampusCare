@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { logoutApi } from '../api/auth.api';
+import { useResponsive } from '../hooks/useResponsive';
 import { useAuthStore } from '../store/authStore';
 import { COLORS } from '../utils/constants';
 
@@ -36,15 +37,25 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { width } = useWindowDimensions();
-  const isDesktop = width >= 1024;
-  const isMobile = width < 768;
-  const [sidebarOpen, setSidebarOpen] = useState(isDesktop);
+  const { isDesktop, isMobile } = useResponsive();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const pathname = usePathname();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
+
+  useEffect(() => {
+    if (isDesktop) {
+      setSidebarOpen(false);
+    }
+  }, [isDesktop]);
+
+  useEffect(() => {
+    if (!isDesktop) {
+      setSidebarOpen(false);
+    }
+  }, [pathname, isDesktop]);
 
   const showSidebar = isDesktop || sidebarOpen;
 
@@ -66,14 +77,45 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <View style={styles.root}>
+      {!isDesktop && sidebarOpen ? (
+        <Pressable
+          onPress={() => setSidebarOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close navigation menu"
+          style={styles.backdrop}
+        />
+      ) : null}
+
       {showSidebar ? (
-        <View style={[styles.sidebar, isMobile ? styles.sidebarOverlay : null]}>
-          <View style={styles.brand}>
-            <Text style={styles.brandTitle}>CampusCare</Text>
-            <Text style={styles.brandSub}>Admin Panel</Text>
+        <View
+          style={[
+            styles.sidebar,
+            !isDesktop ? styles.sidebarOverlay : null,
+            isMobile ? styles.sidebarMobile : null,
+          ]}
+        >
+          <View style={styles.brandRow}>
+            <View style={styles.brand}>
+              <Text style={styles.brandTitle}>CampusCare</Text>
+              <Text style={styles.brandSub}>Admin Panel</Text>
+            </View>
+            {!isDesktop ? (
+              <Pressable
+                onPress={() => setSidebarOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close sidebar"
+                style={styles.closeBtn}
+              >
+                <Text style={styles.closeBtnText}>✕</Text>
+              </Pressable>
+            ) : null}
           </View>
 
-          <View style={styles.navList}>
+          <ScrollView
+            style={styles.navScroll}
+            contentContainerStyle={styles.navList}
+            showsVerticalScrollIndicator={false}
+          >
             {NAV_ITEMS.map((item) => {
               const active =
                 pathname === item.href ||
@@ -92,21 +134,28 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
 
-          <Pressable
-            onPress={handleLogout}
-            accessibilityRole="button"
-            accessibilityLabel="Logout"
-            style={styles.logoutBtn}
-          >
-            <Text style={styles.logoutText}>Logout</Text>
-          </Pressable>
+          <View style={styles.sidebarFooter}>
+            {isMobile && user?.email ? (
+              <Text style={styles.sidebarEmail} numberOfLines={1}>
+                {user.email}
+              </Text>
+            ) : null}
+            <Pressable
+              onPress={handleLogout}
+              accessibilityRole="button"
+              accessibilityLabel="Logout"
+              style={styles.logoutBtn}
+            >
+              <Text style={styles.logoutText}>Logout</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
 
       <View style={styles.main}>
-        <View style={styles.header}>
+        <View style={[styles.header, isMobile ? styles.headerMobile : null]}>
           <View style={styles.headerLeft}>
             {!isDesktop ? (
               <Pressable
@@ -118,17 +167,27 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                 <Text style={styles.menuBtnText}>{sidebarOpen ? '✕' : '☰'}</Text>
               </Pressable>
             ) : null}
-            <Text style={styles.headerTitle}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
               {process.env.EXPO_PUBLIC_APP_NAME || 'CampusCare Admin'}
             </Text>
           </View>
 
-          <View style={styles.headerRight}>
-            <Text style={styles.adminEmail}>{user?.email ?? 'Admin'}</Text>
-          </View>
+          {!isMobile ? (
+            <View style={styles.headerRight}>
+              <Text style={styles.adminEmail} numberOfLines={1}>
+                {user?.email ?? 'Admin'}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
-        <ScrollView style={styles.content} contentContainerStyle={styles.contentInner}>
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={[
+            styles.contentInner,
+            isMobile ? styles.contentInnerMobile : null,
+          ]}
+        >
           {children}
         </ScrollView>
       </View>
@@ -143,10 +202,19 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     minHeight: '100%' as unknown as number,
   },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    zIndex: 25,
+  },
   sidebar: {
-    width: 240,
+    width: 248,
     backgroundColor: '#102A43',
-    paddingVertical: 24,
+    paddingVertical: 20,
     paddingHorizontal: 16,
     justifyContent: 'space-between',
   },
@@ -156,10 +224,26 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 30,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    shadowOffset: { width: 4, height: 0 },
+    elevation: 12,
+  },
+  sidebarMobile: {
+    width: 260,
+    maxWidth: '82%' as unknown as number,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+    paddingHorizontal: 8,
+    gap: 8,
   },
   brand: {
-    marginBottom: 28,
-    paddingHorizontal: 8,
+    flex: 1,
   },
   brandTitle: {
     color: '#FFFFFF',
@@ -171,9 +255,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-  navList: {
+  closeBtn: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 6,
+    backgroundColor: '#243B53',
+  },
+  closeBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  navScroll: {
     flex: 1,
+  },
+  navList: {
     gap: 6,
+    paddingBottom: 16,
   },
   navItem: {
     paddingVertical: 11,
@@ -192,6 +290,17 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
   },
+  sidebarFooter: {
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#243B53',
+    gap: 8,
+  },
+  sidebarEmail: {
+    color: '#9FB3C8',
+    fontSize: 12,
+    paddingHorizontal: 4,
+  },
   logoutBtn: {
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -207,6 +316,7 @@ const styles = StyleSheet.create({
   },
   main: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: COLORS.background,
   },
   header: {
@@ -218,11 +328,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
+  },
+  headerMobile: {
+    height: 54,
+    paddingHorizontal: 14,
   },
   headerLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
   },
   menuBtn: {
     paddingHorizontal: 10,
@@ -236,6 +353,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   headerTitle: {
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '700',
     color: COLORS.text,
@@ -244,6 +362,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    maxWidth: '45%' as unknown as number,
   },
   adminEmail: {
     fontSize: 13,
@@ -259,5 +378,9 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
     gap: 20,
+  },
+  contentInnerMobile: {
+    padding: 14,
+    gap: 14,
   },
 });

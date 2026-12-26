@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   },
   heading: { fontSize: 24, fontWeight: '700', color: COLORS.text },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
-  btnRow: { flexDirection: 'row', gap: 10 },
+  btnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   primaryBtn: {
     backgroundColor: COLORS.primary,
     paddingHorizontal: 14,
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  info: { flex: 1, minWidth: 200, gap: 4 },
+  info: { flex: 1, minWidth: 180, gap: 4 },
   nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   name: { fontSize: 15, fontWeight: '700', color: COLORS.text },
   deptBadge: {

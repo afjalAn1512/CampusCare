@@ -24,6 +24,7 @@ export default function ComplaintDetailScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isTwoColumn = width >= 900;
+  const isMobile = width < 640;
 
   const { id } = useLocalSearchParams<{ id: string }>();
   const complaintId = Array.isArray(id) ? id[0] : (id ?? '');
@@ -100,7 +101,7 @@ export default function ComplaintDetailScreen() {
       </Pressable>
 
       <View style={styles.titleRow}>
-        <Text style={styles.heading}>{c.title}</Text>
+        <Text style={[styles.heading, isMobile ? styles.headingMobile : null]}>{c.title}</Text>
         <StatusBadge status={c.status} />
       </View>
 
@@ -111,11 +112,11 @@ export default function ComplaintDetailScreen() {
       ) : null}
 
       <View style={[styles.grid, isTwoColumn ? styles.gridRow : null]}>
-        <View style={[styles.card, styles.leftCol]}>
+        <View style={[styles.card, isMobile ? styles.cardMobile : null, styles.leftCol]}>
           {c.imageUrl ? (
             <Image
               source={{ uri: c.imageUrl }}
-              style={styles.previewImage}
+              style={[styles.previewImage, isMobile ? styles.previewImageMobile : null]}
               resizeMode="cover"
               accessibilityLabel="Complaint attachment"
             />
@@ -155,7 +156,7 @@ export default function ComplaintDetailScreen() {
         </View>
 
         <View style={[styles.rightCol]}>
-          <View style={styles.card}>
+          <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
             <Text style={styles.sectionTitle}>Manage Complaint</Text>
 
             <Text style={styles.label}>Status</Text>
@@ -257,7 +258,7 @@ export default function ComplaintDetailScreen() {
             ) : null}
           </View>
 
-          <View style={styles.card}>
+          <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
             <Text style={styles.sectionTitle}>Status Timeline</Text>
             {c.updates.length === 0 ? (
               <Text style={styles.muted}>No status updates yet.</Text>
@@ -299,6 +300,10 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '700',
     color: COLORS.text,
+    flexShrink: 1,
+  },
+  headingMobile: {
+    fontSize: 19,
   },
   feedbackBox: {
     backgroundColor: COLORS.primaryLight,
@@ -332,11 +337,18 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 14,
   },
+  cardMobile: {
+    padding: 14,
+    gap: 12,
+  },
   previewImage: {
     width: '100%',
     height: 260,
     borderRadius: 10,
     backgroundColor: COLORS.background,
+  },
+  previewImageMobile: {
+    height: 200,
   },
   noImage: {
     height: 120,

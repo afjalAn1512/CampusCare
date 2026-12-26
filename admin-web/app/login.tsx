@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -9,11 +10,13 @@ import {
 } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { loginApi } from '../src/api/auth.api';
+import { useResponsive } from '../src/hooks/useResponsive';
 import { useAuthStore } from '../src/store/authStore';
 import { COLORS } from '../src/utils/constants';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { isMobile } = useResponsive();
   const { token, user, login } = useAuthStore();
 
   const [email, setEmail] = useState('');
@@ -57,8 +60,11 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={styles.page}>
-      <View style={styles.card}>
+    <ScrollView
+      contentContainerStyle={[styles.page, isMobile ? styles.pageMobile : null]}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={[styles.card, isMobile ? styles.cardMobile : null]}>
         <Text style={styles.brand}>CampusCare</Text>
         <Text style={styles.subtitle}>Admin, Staff & Student Portal Login</Text>
 
@@ -120,18 +126,20 @@ export default function LoginScreen() {
           <Text style={styles.linkText}>Need a Student or Staff account? Create Account</Text>
         </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   page: {
-    flex: 1,
-    minHeight: '100%',
+    flexGrow: 1,
     backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
+  },
+  pageMobile: {
+    padding: 14,
   },
   card: {
     width: '100%',
@@ -142,6 +150,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 28,
     gap: 14,
+  },
+  cardMobile: {
+    padding: 20,
   },
   brand: {
     fontSize: 28,

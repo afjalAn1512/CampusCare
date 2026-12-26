@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   chipText: { fontSize: 13, fontWeight: '600', color: COLORS.text },
   chipTextActive: { color: '#FFFFFF' },
-  btnRow: { flexDirection: 'row', gap: 10 },
+  btnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   primaryBtn: {
     backgroundColor: COLORS.primary,
     paddingHorizontal: 16,
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  info: { flex: 1, minWidth: 160, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   name: { fontSize: 15, fontWeight: '700', color: COLORS.text },
   badge: {
     fontSize: 11,
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 999,
   },
-  actions: { flexDirection: 'row', gap: 8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   editBtn: {
     backgroundColor: COLORS.primaryLight,
     paddingHorizontal: 12,
