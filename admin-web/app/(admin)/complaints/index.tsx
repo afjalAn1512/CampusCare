@@ -9,9 +9,10 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ComplaintLocationFields } from '../../../src/components/ComplaintLocationFields';
 import { StatusBadge } from '../../../src/components/StatusBadge';
-import { useComplaints } from '../../../src/hooks/useComplaints';
-import { CATEGORIES, COLORS, formatDate, STATUS_META, STATUSES } from '../../../src/utils/constants';
+import { useCategories, useComplaints, useCreateComplaint } from '../../../src/hooks/useComplaints';
+import { COLORS, formatDate, STATUS_META, STATUSES } from '../../../src/utils/constants';
 
 export default function ComplaintsListScreen() {
   const router = useRouter();
@@ -24,11 +25,98 @@ export default function ComplaintsListScreen() {
   const [q, setQ] = useState<string>(params.q ?? '');
 
   const complaintsQuery = useComplaints({ status, category, q });
+  const categoriesQuery = useCategories();
+  const createComplaintMutation = useCreateComplaint();
   const complaints = complaintsQuery.data ?? [];
+  const dynamicCategories = (categoriesQuery.data ?? []).map((c) => c.name);
+
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newCategory, setNewCategory] = useState('');
+  const [newLocation, setNewLocation] = useState('');
+  const [newTitle, setNewTitle] = useState('');
+  const [newDescription, setNewDescription] = useState('');
+  const [formFeedback, setFormFeedback] = useState<string | null>(null);
+
+  const handleAddComplaint = async () => {
+    setFormFeedback(null);
+    if (!newCategory.trim() || !newTitle.trim() || !newLocation.trim() || !newDescription.trim()) {
+      setFormFeedback('Please select category, room/location, title, and description.');
+      return;
+    }
+    try {
+      await createComplaintMutation.mutateAsync({
+        category: newCategory,
+        location: newLocation.trim(),
+        title: newTitle.trim(),
+        description: newDescription.trim(),
+      });
+      setNewLocation('');
+      setNewTitle('');
+      setNewDescription('');
+      setShowAddForm(false);
+    } catch (err: any) {
+      setFormFeedback(err?.message || 'Failed to add complaint.');
+    }
+  };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>All Complaints</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.heading}>All Complaints</Text>
+        <Pressable
+          onPress={() => {
+            setFormFeedback(null);
+            setShowAddForm((prev) => !prev);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Add complaint"
+          style={styles.addBtn}
+        >
+          <Text style={styles.addBtnText}>{showAddForm ? 'Cancel' : '+ Add Complaint'}</Text>
+        </Pressable>
+      </View>
+
+      {showAddForm ? (
+        <View style={styles.addCard}>
+          <Text style={styles.addHeading}>New Complaint (Direct to Firestore)</Text>
+
+          {formFeedback ? <Text style={styles.errorText}>{formFeedback}</Text> : null}
+
+          <ComplaintLocationFields
+            category={newCategory}
+            location={newLocation}
+            onCategoryChange={setNewCategory}
+            onLocationChange={setNewLocation}
+          />
+
+          <TextInput
+            value={newTitle}
+            onChangeText={setNewTitle}
+            placeholder="Title (e.g., Projector not turning on)"
+            style={styles.searchInput}
+          />
+          <TextInput
+            value={newDescription}
+            onChangeText={setNewDescription}
+            placeholder="Describe the issue..."
+            multiline
+            numberOfLines={3}
+            style={[styles.searchInput, styles.textarea]}
+          />
+
+          <Pressable
+            onPress={handleAddComplaint}
+            disabled={createComplaintMutation.isPending}
+            accessibilityRole="button"
+            accessibilityLabel="Submit new complaint"
+            style={styles.addBtn}
+          >
+            <Text style={styles.addBtnText}>
+              {createComplaintMutation.isPending ? 'Saving...' : 'Save Complaint'}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View style={styles.filterPanel}>
         <TextInput
@@ -68,7 +156,7 @@ export default function ComplaintsListScreen() {
           >
             <Text style={[styles.chipText, !category ? styles.chipTextActive : null]}>All</Text>
           </Pressable>
-          {CATEGORIES.map((c) => (
+          {dynamicCategories.map((c) => (
             <Pressable
               key={c}
               onPress={() => setCategory(c)}
@@ -86,7 +174,9 @@ export default function ComplaintsListScreen() {
         {complaintsQuery.isLoading ? (
           <ActivityIndicator size="large" color={COLORS.primary} />
         ) : complaintsQuery.isError ? (
-          <Text style={styles.errorText}>Failed to load complaints.</Text>
+          <Text style={styles.errorText}>
+            Failed to load complaints: {(complaintsQuery.error as Error)?.message || 'Firestore error'}
+          </Text>
         ) : complaints.length === 0 ? (
           <Text style={styles.empty}>No complaints match the current filters.</Text>
         ) : isCompact ? (
@@ -159,6 +249,41 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     color: COLORS.text,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
+  addBtn: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  addBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  addCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 16,
+    gap: 12,
+  },
+  addHeading: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  textarea: {
+    minHeight: 76,
+    textAlignVertical: 'top',
   },
   filterPanel: {
     backgroundColor: COLORS.surface,

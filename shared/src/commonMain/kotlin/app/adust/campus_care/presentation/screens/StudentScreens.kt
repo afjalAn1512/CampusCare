@@ -40,7 +40,9 @@ import app.adust.campus_care.data.local.launchImagePicker
 import app.adust.campus_care.domain.model.ComplaintCategory
 import app.adust.campus_care.domain.model.ComplaintStatus
 import app.adust.campus_care.presentation.components.ComplaintCard
+import app.adust.campus_care.presentation.components.DropdownOptionItem
 import app.adust.campus_care.presentation.components.MessageBanner
+import app.adust.campus_care.presentation.components.SearchableDropdownField
 import app.adust.campus_care.presentation.components.StatusBadge
 import app.adust.campus_care.presentation.theme.CampusColors
 import app.adust.campus_care.presentation.viewmodel.AppUiState
@@ -106,18 +108,58 @@ fun StudentHomeScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SubmitComplaintScreen(
     state: AppUiState,
+    onLoadCatalog: () -> Unit = {},
     onPickImage: (PickedImage) -> Unit,
     onSubmit: (category: String, title: String, description: String, location: String) -> Unit,
     onBack: () -> Unit,
 ) {
-    var selectedCategory by remember { mutableStateOf(ComplaintCategory.ELECTRICAL.displayName) }
+    var selectedCategory by remember { mutableStateOf("") }
+    var washroomGender by remember { mutableStateOf("Male") }
     var roomNumber by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) { onLoadCatalog() }
+
+    val categoryOptions = state.categories.map {
+        DropdownOptionItem(value = it.name, label = it.name, subtitle = it.locationType)
+    }
+    val selectedCatObj = state.categories.firstOrNull { it.name.equals(selectedCategory, ignoreCase = true) }
+    val locationType = selectedCatObj?.locationType ?: when {
+        selectedCategory.contains("washroom", ignoreCase = true) -> "WASHROOM"
+        selectedCategory.contains("lab", ignoreCase = true) -> "LAB"
+        selectedCategory.contains("electrical", ignoreCase = true) -> "ELECTRICAL"
+        selectedCategory.contains("internet", ignoreCase = true) -> "INTERNET"
+        selectedCategory.contains("classroom", ignoreCase = true) -> "CLASSROOM"
+        else -> "TEXT"
+    }
+
+    val roomOptions = if (locationType == "WASHROOM") {
+        state.rooms
+            .filter { it.type == "WASHROOM" && (it.gender ?: "Male").equals(washroomGender, ignoreCase = true) }
+            .map { r ->
+                val formatted = "Washroom ($washroomGender) ${r.name}${if (!r.building.isNullOrBlank()) " - ${r.building}" else ""}"
+                DropdownOptionItem(
+                    value = formatted,
+                    label = r.name,
+                    subtitle = "$washroomGender${if (!r.building.isNullOrBlank()) " • ${r.building}" else ""}",
+                )
+            }
+    } else {
+        val typed = state.rooms.filter { it.type.equals(locationType, ignoreCase = true) }
+        val pool = if (typed.isNotEmpty()) typed else state.rooms.filter { it.type != "WASHROOM" }
+        pool.map { r ->
+            val formatted = if (!r.building.isNullOrBlank()) "${r.name} (${r.building})" else r.name
+            DropdownOptionItem(
+                value = formatted,
+                label = r.name,
+                subtitle = listOfNotNull(r.type, r.building).joinToString(" • "),
+            )
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -134,24 +176,68 @@ fun SubmitComplaintScreen(
 
         state.errorMessage?.let { MessageBanner(it, isError = true) }
 
-        Text("Category", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ComplaintCategory.entries.forEach { cat ->
-                FilterChip(
-                    selected = selectedCategory == cat.displayName,
-                    onClick = { selectedCategory = cat.displayName },
-                    label = { Text(cat.displayName) },
+        SearchableDropdownField(
+            label = "Category",
+            placeholder = "Select Category...",
+            value = selectedCategory,
+            options = categoryOptions,
+            onSelect = {
+                selectedCategory = it.value
+                roomNumber = ""
+            },
+            emptyText = "No categories in Firebase yet.",
+        )
+
+        if (locationType == "WASHROOM") {
+            Text("Washroom Gender", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("Male", "Female").forEach { g ->
+                    FilterChip(
+                        selected = washroomGender == g,
+                        onClick = {
+                            washroomGender = g
+                            roomNumber = ""
+                        },
+                        label = { Text(g) },
+                    )
+                }
+            }
+            if (roomOptions.isNotEmpty()) {
+                SearchableDropdownField(
+                    label = "$washroomGender Washroom Number",
+                    placeholder = "Select Washroom Number...",
+                    value = roomNumber,
+                    options = roomOptions,
+                    onSelect = { roomNumber = it.value },
+                    emptyText = "No $washroomGender washrooms added yet.",
+                )
+            } else {
+                OutlinedTextField(
+                    value = roomNumber,
+                    onValueChange = { roomNumber = it },
+                    label = { Text("$washroomGender Washroom Number") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
+        } else if (locationType != "TEXT" && roomOptions.isNotEmpty()) {
+            SearchableDropdownField(
+                label = if (locationType == "CLASSROOM") "Classroom / Room" else "Location / Room",
+                placeholder = "Select Room / Location...",
+                value = roomNumber,
+                options = roomOptions,
+                onSelect = { roomNumber = it.value },
+                emptyText = "No rooms found.",
+            )
+        } else {
+            OutlinedTextField(
+                value = roomNumber,
+                onValueChange = { roomNumber = it },
+                label = { Text("Room Number / Location (e.g. 301)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-
-        OutlinedTextField(
-            value = roomNumber,
-            onValueChange = { roomNumber = it },
-            label = { Text("Room Number / Location (e.g. 301)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
@@ -352,7 +438,6 @@ fun NotificationsScreen(
     onOpenDetail: (String) -> Unit,
 ) {
     LaunchedEffect(Unit) { onLoad() }
-    val updated = state.myComplaints.filter { it.status != ComplaintStatus.PENDING }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -361,13 +446,59 @@ fun NotificationsScreen(
         item {
             Text("Notifications", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
-        if (updated.isEmpty()) {
+        if (state.isLoading && state.notifications.isEmpty()) {
+            item { CircularProgressIndicator() }
+        } else if (state.notifications.isEmpty()) {
             item {
-                Text("No status update notifications yet.", color = CampusColors.TextMuted)
+                Text("No notifications yet.", color = CampusColors.TextMuted)
             }
         } else {
-            items(updated, key = { it.complaintId }) { c ->
-                ComplaintCard(complaint = c, onClick = { onOpenDetail(c.complaintId) })
+            items(state.notifications, key = { it.notificationId }) { n ->
+                Card(
+                    onClick = { if (n.complaintId.isNotBlank()) onOpenDetail(n.complaintId) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = CampusColors.Surface),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = n.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = CampusColors.Primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            n.status?.let { raw ->
+                                ComplaintStatus.entries.firstOrNull { it.name == raw }?.let { st ->
+                                    StatusBadge(st)
+                                }
+                            }
+                        }
+                        if (!n.location.isNullOrBlank()) {
+                            Text(
+                                text = "Location: ${n.location}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = CampusColors.TextPrimary,
+                            )
+                        }
+                        Text(
+                            text = n.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = n.createdAt.take(16).replace("T", " "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CampusColors.TextMuted,
+                        )
+                    }
+                }
             }
         }
     }

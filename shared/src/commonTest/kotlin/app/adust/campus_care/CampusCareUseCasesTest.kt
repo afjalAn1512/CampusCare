@@ -100,9 +100,9 @@ class CampusCareUseCasesTest {
     }
 
     @Test
-    fun submitComplaintRejectsInvalidCategory() = runTest {
+    fun submitComplaintRejectsBlankCategory() = runTest {
         val useCase = SubmitComplaintUseCase(FakeComplaintRepository())
-        val result = useCase("Invalid", "Fan broken", "Does not spin", "301", null)
+        val result = useCase("", "Fan broken", "Does not spin", "301", null)
         assertTrue(result.isFailure)
     }
 

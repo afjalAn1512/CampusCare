@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,7 +34,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import app.adust.campus_care.domain.model.Role
+import app.adust.campus_care.presentation.components.DropdownOptionItem
 import app.adust.campus_care.presentation.components.MessageBanner
+import app.adust.campus_care.presentation.components.MultiSearchableDropdownField
+import app.adust.campus_care.presentation.components.SearchableDropdownField
 import app.adust.campus_care.presentation.theme.CampusColors
 import app.adust.campus_care.presentation.viewmodel.AppUiState
 import kotlinx.coroutines.delay
@@ -141,13 +150,40 @@ fun LoginScreen(
 @Composable
 fun RegisterScreen(
     state: AppUiState,
-    onRegister: (name: String, email: String, phone: String, password: String) -> Unit,
+    onLoadDepartments: () -> Unit = {},
+    onRegister: (
+        name: String,
+        email: String,
+        phone: String,
+        password: String,
+        role: Role,
+        studentId: String?,
+        department: String?,
+    ) -> Unit,
     onNavigateToLogin: () -> Unit,
 ) {
+    var selectedRole by remember { mutableStateOf(Role.STUDENT) }
+    var studentId by remember { mutableStateOf("") }
+    var department by remember { mutableStateOf("") }
+    var staffDepartments by remember { mutableStateOf<List<String>>(emptyList()) }
+    var localError by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) { onLoadDepartments() }
+
+    val roleKey = if (selectedRole == Role.STUDENT) "STUDENT" else "STAFF"
+    val departmentOptions = state.departments
+        .filter { it.type.equals(roleKey, ignoreCase = true) }
+        .map {
+            DropdownOptionItem(
+                value = it.name,
+                label = it.name,
+                subtitle = if (selectedRole == Role.STUDENT) "Student Department" else "Staff Department",
+            )
+        }
 
     Column(
         modifier = Modifier
@@ -159,17 +195,85 @@ fun RegisterScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Create Student Account",
+            text = "Create Account",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = CampusColors.Primary,
         )
-        Spacer(Modifier.height(20.dp))
+        Text(
+            text = "Admin approval is required before login",
+            style = MaterialTheme.typography.bodySmall,
+            color = CampusColors.TextMuted,
+        )
+        Spacer(Modifier.height(16.dp))
 
-        state.errorMessage?.let {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FilterChip(
+                selected = selectedRole == Role.STUDENT,
+                onClick = {
+                    selectedRole = Role.STUDENT
+                    department = ""
+                    staffDepartments = emptyList()
+                },
+                label = { Text("Student") },
+            )
+            FilterChip(
+                selected = selectedRole == Role.STAFF,
+                onClick = {
+                    selectedRole = Role.STAFF
+                    department = ""
+                    staffDepartments = emptyList()
+                },
+                label = { Text("Staff") },
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+
+        (localError ?: state.errorMessage)?.let {
             MessageBanner(it, isError = true)
             Spacer(Modifier.height(12.dp))
         }
+
+        if (selectedRole == Role.STUDENT) {
+            OutlinedTextField(
+                value = studentId,
+                onValueChange = {
+                    studentId = it
+                    localError = null
+                },
+                label = { Text("Student ID") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+
+        if (selectedRole == Role.STAFF) {
+            MultiSearchableDropdownField(
+                label = "Departments (Select one or more)",
+                placeholder = "Select Staff Departments...",
+                values = staffDepartments,
+                options = departmentOptions,
+                onChange = {
+                    staffDepartments = it
+                    localError = null
+                },
+                emptyText = "No staff departments in Firebase yet.",
+            )
+        } else {
+            SearchableDropdownField(
+                label = "Department",
+                placeholder = "Select Department...",
+                value = department,
+                options = departmentOptions,
+                onSelect = {
+                    department = it.value
+                    localError = null
+                },
+                emptyText = "No student departments in Firebase yet.",
+            )
+        }
+        Spacer(Modifier.height(12.dp))
 
         OutlinedTextField(
             value = name,
@@ -206,19 +310,38 @@ fun RegisterScreen(
         Spacer(Modifier.height(20.dp))
 
         Button(
-            onClick = { onRegister(name, email, phone, password) },
+            onClick = {
+                if (selectedRole == Role.STUDENT && studentId.isBlank()) {
+                    localError = "Student ID is required"
+                    return@Button
+                }
+                if (selectedRole == Role.STAFF && staffDepartments.isEmpty()) {
+                    localError = "Select at least one department"
+                    return@Button
+                }
+                localError = null
+                onRegister(
+                    name,
+                    email,
+                    phone,
+                    password,
+                    selectedRole,
+                    if (selectedRole == Role.STUDENT) studentId.trim() else null,
+                    if (selectedRole == Role.STAFF) staffDepartments.joinToString(", ") else department,
+                )
+            },
             enabled = !state.isLoading,
             modifier = Modifier.fillMaxWidth().height(48.dp),
         ) {
             if (state.isLoading) {
                 CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp)
             } else {
-                Text("Register")
+                Text("Register (${if (selectedRole == Role.STAFF) "Staff" else "Student"})")
             }
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onNavigateToLogin) {
-            Text("Already have an account? Login")
+            Text("Already approved? Login")
         }
     }
 }

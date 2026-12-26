@@ -1,17 +1,36 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
+import { logoutApi } from '../api/auth.api';
 import { useAuthStore } from '../store/authStore';
 import { COLORS } from '../utils/constants';
 
 interface NavItem {
   label: string;
-  href: '/dashboard' | '/complaints' | '/reports' | '/profile';
+  href:
+    | '/dashboard'
+    | '/complaints'
+    | '/categories'
+    | '/rooms'
+    | '/departments'
+    | '/staff-list'
+    | '/students'
+    | '/users'
+    | '/maintenance'
+    | '/reports'
+    | '/profile';
 }
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard' },
   { label: 'Complaints', href: '/complaints' },
+  { label: 'Categories', href: '/categories' },
+  { label: 'Rooms', href: '/rooms' },
+  { label: 'Departments', href: '/departments' },
+  { label: 'Staff', href: '/staff-list' },
+  { label: 'Students', href: '/students' },
+  { label: 'Approvals', href: '/users' },
+  { label: 'Maintenance', href: '/maintenance' },
   { label: 'Reports', href: '/reports' },
   { label: 'Profile', href: '/profile' },
 ];
@@ -36,9 +55,13 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    router.replace('/login');
+  const handleLogout = async () => {
+    try {
+      await logoutApi();
+    } finally {
+      logout();
+      router.replace('/login');
+    }
   };
 
   return (

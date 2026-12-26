@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_logo">
+    <target
+        android:name="shield_group"
+        android:animation="@animator/splash_shield_pop" />
+    <target
+        android:name="book_group"
+        android:animation="@animator/splash_book_reveal" />
+    <target
+        android:name="ring_group"
+        android:animation="@animator/splash_ring_rotate" />
+</animated-vector>

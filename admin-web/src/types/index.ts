@@ -1,4 +1,5 @@
-export type Role = 'STUDENT' | 'ADMIN';
+export type Role = 'STUDENT' | 'STAFF' | 'ADMIN';
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type Status = 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
 export type Category =
   | 'Electrical'
@@ -13,13 +14,44 @@ export interface User {
   name: string;
   email: string;
   phone?: string;
+  studentId?: string;
+  department?: string;
+  departments?: string[];
   role: Role;
+  approvalStatus?: ApprovalStatus;
+  createdAt?: string;
 }
 
 export interface LoginResponse {
   token: string;
   role: Role;
   userId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  studentId?: string;
+  department?: string;
+  departments?: string[];
+  approvalStatus: ApprovalStatus;
+}
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: 'STUDENT' | 'STAFF';
+  studentId?: string;
+  department?: string;
+  departments?: string[];
+}
+
+export interface CreateComplaintInput {
+  category: Category | string;
+  title: string;
+  description: string;
+  location: string;
+  imageUrl?: string | null;
 }
 
 export interface Complaint {
@@ -49,9 +81,47 @@ export interface ComplaintDetail extends Complaint {
 }
 
 export interface StaffMember {
+  userId?: string;
   name: string;
+  email?: string;
   department: string;
+  departments?: string[];
   phone: string;
+}
+
+export type CategoryLocationType =
+  | 'CLASSROOM'
+  | 'WASHROOM'
+  | 'LAB'
+  | 'ELECTRICAL'
+  | 'INTERNET'
+  | 'TEXT';
+
+export type RoomType = 'CLASSROOM' | 'WASHROOM' | 'LAB' | 'ELECTRICAL' | 'INTERNET' | 'OTHER';
+export type WashroomGender = 'Male' | 'Female';
+export type DepartmentType = 'STUDENT' | 'STAFF';
+
+export interface CategoryItem {
+  categoryId: string;
+  name: string;
+  locationType: CategoryLocationType;
+  createdAt?: string;
+}
+
+export interface RoomItem {
+  roomId: string;
+  type: RoomType;
+  name: string;
+  building?: string;
+  gender?: WashroomGender;
+  createdAt?: string;
+}
+
+export interface DepartmentItem {
+  departmentId: string;
+  name: string;
+  type: DepartmentType;
+  createdAt?: string;
 }
 
 export interface ReportSummary {

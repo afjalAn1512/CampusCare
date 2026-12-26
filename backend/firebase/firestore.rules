@@ -2,36 +2,85 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuth() { return request.auth != null; }
+    function isBootstrapAdmin() {
+      return isAuth() && request.auth.uid == 'QXGYPZiA2TSQMlC48TqeFInrNsH2';
+    }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
     function isAdmin() {
+      return isBootstrapAdmin() || (
+        isAuth() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        userDoc().role == 'ADMIN'
+      );
+    }
+    function isApprovedStaff() {
       return isAuth() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN';
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        userDoc().role == 'STAFF' &&
+        userDoc().approvalStatus == 'APPROVED';
     }
     function isOwner(uid) { return isAuth() && request.auth.uid == uid; }
 
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow create: if isAuth() && request.auth.uid == uid
-                    && request.resource.data.role == 'STUDENT';
-      allow update: if isOwner(uid) || isAdmin();
+      allow create: if isAdmin() || (
+        isAuth() && request.auth.uid == uid
+        && (request.resource.data.role == 'STUDENT' || request.resource.data.role == 'STAFF')
+        && request.resource.data.approvalStatus == 'PENDING'
+      );
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.approvalStatus == resource.data.approvalStatus
+      );
       allow delete: if isAdmin();
     }
 
+    match /staff/{id} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+    }
+
+    match /categories/{id} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+    }
+
+    match /rooms/{id} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+    }
+
+    match /departments/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /appConfig/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /complaints/{id} {
-      allow read: if isAuth() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow read: if isAuth() && (
+        resource.data.userId == request.auth.uid || isAdmin() || isApprovedStaff()
+      );
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid
                     && request.resource.data.status == 'PENDING';
-      allow update: if isAdmin();
+      allow update: if isAdmin() || isApprovedStaff();
       allow delete: if isAdmin();
     }
 
     match /complaintUpdates/{id} {
       allow read: if isAuth();
-      allow write: if isAdmin();
+      allow write: if isAdmin() || isApprovedStaff();
     }
 
     match /notifications/{id} {
       allow read: if isAuth() && resource.data.userId == request.auth.uid;
-      allow write: if isAdmin();
+      allow write: if isAdmin() || isApprovedStaff();
     }
   }
 }

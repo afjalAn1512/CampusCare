@@ -36,6 +36,7 @@ export default function ComplaintDetailScreen() {
   const [selectedStatus, setSelectedStatus] = useState<Status>('PENDING');
   const [remarks, setRemarks] = useState('');
   const [selectedStaff, setSelectedStaff] = useState('');
+  const [showAllStaff, setShowAllStaff] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,7 +57,7 @@ export default function ComplaintDetailScreen() {
       setRemarks('');
       setFeedback('Status updated successfully.');
     } catch (err: any) {
-      setFeedback(err?.response?.data?.message || 'Failed to update status.');
+      setFeedback(err?.message || 'Failed to update status.');
     }
   };
 
@@ -71,7 +72,7 @@ export default function ComplaintDetailScreen() {
       });
       setFeedback(`Assigned ${staffName} to this complaint.`);
     } catch (err: any) {
-      setFeedback(err?.response?.data?.message || 'Failed to assign staff.');
+      setFeedback(err?.message || 'Failed to assign staff.');
     }
   };
 
@@ -197,25 +198,63 @@ export default function ComplaintDetailScreen() {
               </Text>
             </Pressable>
 
-            <View style={styles.divider} />
+            {c.status !== 'RESOLVED' ? (
+              <>
+                <View style={styles.divider} />
 
-            <Text style={styles.label}>Assign Staff</Text>
-            <View style={styles.chipRow}>
-              {(staffQuery.data ?? []).map((staff) => {
-                const active = selectedStaff === staff.name;
-                return (
-                  <Pressable
-                    key={staff.name}
-                    onPress={() => handleAssignStaff(staff.name, staff.phone)}
-                    style={[styles.chip, active ? styles.chipActive : null]}
-                  >
-                    <Text style={[styles.chipText, active ? styles.chipTextActive : null]}>
-                      {staff.name} ({staff.department})
+                <View style={styles.titleRow}>
+                  <Text style={styles.label}>
+                    Assign Staff ({showAllStaff ? 'All Departments' : c.category})
+                  </Text>
+                  <Pressable onPress={() => setShowAllStaff((v) => !v)}>
+                    <Text style={styles.backLink}>
+                      {showAllStaff ? `Filter by ${c.category}` : 'Show all staff'}
                     </Text>
                   </Pressable>
-                );
-              })}
-            </View>
+                </View>
+                {(() => {
+                  const allStaff = staffQuery.data ?? [];
+                  const catNeedle = c.category.trim().toLowerCase();
+                  const matchingStaff = showAllStaff
+                    ? allStaff
+                    : allStaff.filter((staff) => {
+                        const depts =
+                          staff.departments && staff.departments.length > 0
+                            ? staff.departments
+                            : staff.department.split(',').map((s) => s.trim());
+                        return depts.some((d) => d.toLowerCase() === catNeedle);
+                      });
+
+                  if (matchingStaff.length === 0) {
+                    return (
+                      <Text style={styles.muted}>
+                        No staff found for "{c.category}". Click "Show all staff" or add staff for{' '}
+                        {c.category} in the Staff menu.
+                      </Text>
+                    );
+                  }
+
+                  return (
+                    <View style={styles.chipRow}>
+                      {matchingStaff.map((staff) => {
+                        const active = selectedStaff === staff.name;
+                        return (
+                          <Pressable
+                            key={staff.userId ?? staff.name}
+                            onPress={() => handleAssignStaff(staff.name, staff.phone)}
+                            style={[styles.chip, active ? styles.chipActive : null]}
+                          >
+                            <Text style={[styles.chipText, active ? styles.chipTextActive : null]}>
+                              {staff.name} ({staff.department})
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  );
+                })()}
+              </>
+            ) : null}
           </View>
 
           <View style={styles.card}>

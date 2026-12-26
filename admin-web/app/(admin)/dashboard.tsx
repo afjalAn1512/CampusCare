@@ -22,8 +22,7 @@ export default function DashboardScreen() {
       ) : summaryQuery.isError ? (
         <View style={styles.errorCard}>
           <Text style={styles.errorText}>
-            Failed to load summary. Ensure the backend is running at{' '}
-            {process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:8080/api'}.
+            Failed to load summary: {(summaryQuery.error as Error)?.message || 'Firestore error'}
           </Text>
         </View>
       ) : (
@@ -69,6 +68,10 @@ export default function DashboardScreen() {
 
         {complaintsQuery.isLoading ? (
           <ActivityIndicator color={COLORS.primary} />
+        ) : complaintsQuery.isError ? (
+          <Text style={styles.errorText}>
+            Failed to load complaints: {(complaintsQuery.error as Error)?.message || 'Firestore error'}
+          </Text>
         ) : recent.length === 0 ? (
           <Text style={styles.empty}>No complaints submitted yet.</Text>
         ) : (

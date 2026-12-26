@@ -28,6 +28,19 @@ export const CATEGORIES: Category[] = [
   'Other',
 ];
 
+export const STUDENT_DEPARTMENTS: string[] = [
+  'CSE',
+  'EEE',
+  'BBA',
+  'English',
+  'Law',
+  'Pharmacy',
+  'Textile',
+  'Civil',
+  'Agribusiness',
+  'Other',
+];
+
 export const STATUSES: Status[] = ['PENDING', 'IN_PROGRESS', 'RESOLVED'];
 
 export const STATUS_META: Record<Status, { label: string; color: string; bg: string }> = {

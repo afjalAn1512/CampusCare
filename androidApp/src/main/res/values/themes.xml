@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CampusCare" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F5F7FA</item>
+        <item name="android:statusBarColor">#1E3A5F</item>
+    </style>
+
+    <style name="Theme.CampusCare.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#1E3A5F</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash_logo</item>
+        <item name="windowSplashScreenAnimationDuration">700</item>
+        <item name="postSplashScreenTheme">@style/Theme.CampusCare</item>
+    </style>
+</resources>

@@ -2,6 +2,8 @@ package app.adust.campus_care.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
 import app.adust.campus_care.domain.model.UserSession
 
 object AndroidPlatformBridge {
@@ -75,4 +77,9 @@ actual fun currentFcmToken(): String? = AndroidPlatformBridge.getFcmToken()
 
 actual fun launchImagePicker(onPicked: (PickedImage?) -> Unit) {
     AndroidPlatformBridge.launchPicker(onPicked)
+}
+
+@Composable
+actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
+    BackHandler(enabled = enabled, onBack = onBack)
 }

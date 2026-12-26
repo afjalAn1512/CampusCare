@@ -198,6 +198,7 @@ fun AdminAllComplaintsScreen(
 fun AdminManageComplaintScreen(
     complaintId: String,
     state: AppUiState,
+    showAssignStaff: Boolean = true,
     onLoad: (String) -> Unit,
     onUpdateStatus: (String, ComplaintStatus, String) -> Unit,
     onAssignStaff: (String, String, String?) -> Unit,
@@ -289,16 +290,50 @@ fun AdminManageComplaintScreen(
                     Text("Save Status Update")
                 }
 
-                HorizontalDivider()
+                if (showAssignStaff && detail.status != ComplaintStatus.RESOLVED) {
+                    HorizontalDivider()
 
-                Text("Assign Staff", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.staffList.forEach { staff ->
-                        FilterChip(
-                            selected = detail.assignedStaff == staff.name,
-                            onClick = { onAssignStaff(complaintId, staff.name, staff.phone) },
-                            label = { Text("${staff.name} (${staff.department})") },
+                    var showAllStaff by remember { mutableStateOf(false) }
+                    val catNeedle = detail.category.trim().lowercase()
+                    val matchingStaff = if (showAllStaff) {
+                        state.staffList
+                    } else {
+                        state.staffList.filter { staff ->
+                            staff.department
+                                .split(",")
+                                .map { it.trim().lowercase() }
+                                .any { it == catNeedle }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "Assign Staff (${if (showAllStaff) "All" else detail.category})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
                         )
+                        OutlinedButton(onClick = { showAllStaff = !showAllStaff }) {
+                            Text(if (showAllStaff) detail.category else "Show All")
+                        }
+                    }
+                    if (matchingStaff.isEmpty()) {
+                        Text(
+                            text = "No staff found for ${detail.category}.",
+                            color = CampusColors.TextMuted,
+                        )
+                    } else {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            matchingStaff.forEach { staff ->
+                                FilterChip(
+                                    selected = detail.assignedStaff == staff.name,
+                                    onClick = { onAssignStaff(complaintId, staff.name, staff.phone) },
+                                    label = { Text("${staff.name} (${staff.department})") },
+                                )
+                            }
+                        }
                     }
                 }
             }

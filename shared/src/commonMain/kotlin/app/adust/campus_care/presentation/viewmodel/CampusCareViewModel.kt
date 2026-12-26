@@ -1,12 +1,19 @@
 package app.adust.campus_care.presentation.viewmodel
 
 import app.adust.campus_care.data.local.PickedImage
+import app.adust.campus_care.domain.model.ApprovalStatus
+import app.adust.campus_care.domain.model.CategoryItem
 import app.adust.campus_care.domain.model.Complaint
 import app.adust.campus_care.domain.model.ComplaintDetail
 import app.adust.campus_care.domain.model.ComplaintStatus
+import app.adust.campus_care.domain.model.DepartmentItem
+import app.adust.campus_care.domain.model.MaintenanceConfig
+import app.adust.campus_care.domain.model.NotificationItem
 import app.adust.campus_care.domain.model.ReportSummary
 import app.adust.campus_care.domain.model.Role
+import app.adust.campus_care.domain.model.RoomItem
 import app.adust.campus_care.domain.model.StaffMember
+import app.adust.campus_care.domain.model.UserAccount
 import app.adust.campus_care.domain.model.UserSession
 import app.adust.campus_care.domain.repository.AuthRepository
 import app.adust.campus_care.domain.repository.ComplaintRepository
@@ -30,9 +37,16 @@ data class AppUiState(
     val errorMessage: String? = null,
     val successMessage: String? = null,
     val myComplaints: List<Complaint> = emptyList(),
+    val assignedComplaints: List<Complaint> = emptyList(),
     val adminComplaints: List<Complaint> = emptyList(),
+    val userAccounts: List<UserAccount> = emptyList(),
     val selectedDetail: ComplaintDetail? = null,
     val staffList: List<StaffMember> = emptyList(),
+    val categories: List<CategoryItem> = emptyList(),
+    val rooms: List<RoomItem> = emptyList(),
+    val departments: List<DepartmentItem> = emptyList(),
+    val notifications: List<NotificationItem> = emptyList(),
+    val maintenance: MaintenanceConfig = MaintenanceConfig(),
     val reportSummary: ReportSummary? = null,
     val uploadedImageUrl: String? = null,
     val isUploadingImage: Boolean = false,
@@ -51,6 +65,43 @@ class CampusCareViewModel(
 
     private val _state = MutableStateFlow(AppUiState(session = authRepository.getSavedSession()))
     val state: StateFlow<AppUiState> = _state.asStateFlow()
+
+    init {
+        scope.launch {
+            runCatching {
+                complaintRepository.observeMaintenanceConfig().collect { config ->
+                    _state.update { it.copy(maintenance = config) }
+                }
+            }
+        }
+    }
+
+    fun refreshMaintenance() {
+        scope.launch {
+            complaintRepository.getMaintenanceConfig().onSuccess { config ->
+                _state.update { it.copy(maintenance = config) }
+            }
+        }
+    }
+
+    fun updateMaintenance(config: MaintenanceConfig) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.updateMaintenanceConfig(config)
+                .onSuccess {
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            maintenance = config,
+                            successMessage = if (config.enabled) "Maintenance Mode enabled" else "Maintenance Mode disabled",
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to update maintenance mode") }
+                }
+        }
+    }
 
     fun clearMessages() {
         _state.update { it.copy(errorMessage = null, successMessage = null) }
@@ -74,21 +125,95 @@ class CampusCareViewModel(
         }
     }
 
-    fun register(name: String, email: String, phone: String, password: String, onSuccess: () -> Unit) {
+    fun register(
+        name: String,
+        email: String,
+        phone: String,
+        password: String,
+        role: Role = Role.STUDENT,
+        studentId: String? = null,
+        department: String? = null,
+        onSuccess: () -> Unit,
+    ) {
         scope.launch {
             _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
-            registerUseCase(name, email, phone, password)
+            registerUseCase(name, email, phone, password, role, studentId, department)
                 .onSuccess {
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            successMessage = "Registration successful! Please log in.",
+                            successMessage = "Account created! Please wait for Admin approval before logging in.",
                         )
                     }
                     onSuccess()
                 }
                 .onFailure { err ->
                     _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Registration failed") }
+                }
+        }
+    }
+
+    fun loadUserAccounts() {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null) }
+            authRepository.getAllUsers()
+                .onSuccess { list ->
+                    _state.update { it.copy(isLoading = false, userAccounts = list) }
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to load users") }
+                }
+        }
+    }
+
+    fun updateUserApproval(userId: String, status: ApprovalStatus) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            authRepository.updateUserApproval(userId, status)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Account ${status.label}") }
+                    loadUserAccounts()
+                    loadStaff()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Approval update failed") }
+                }
+        }
+    }
+
+    fun createStaffByAdmin(
+        name: String,
+        email: String,
+        phone: String,
+        department: String,
+        password: String,
+        onSuccess: () -> Unit,
+    ) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            authRepository.createStaffByAdmin(name, email, phone, department, password)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Staff account created & approved!") }
+                    loadUserAccounts()
+                    loadStaff()
+                    onSuccess()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to create staff") }
+                }
+        }
+    }
+
+    fun loadAssignedComplaints() {
+        val staffName = _state.value.session?.name ?: return
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null) }
+            complaintRepository.getAssignedComplaints(staffName)
+                .onSuccess { list ->
+                    _state.update { it.copy(isLoading = false, assignedComplaints = list) }
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to load assigned tasks") }
                 }
         }
     }
@@ -213,6 +338,253 @@ class CampusCareViewModel(
             complaintRepository.getStaff().onSuccess { staff ->
                 _state.update { it.copy(staffList = staff) }
             }
+        }
+    }
+
+    fun loadCatalog() {
+        scope.launch {
+            complaintRepository.getCategories().onSuccess { cats ->
+                _state.update { it.copy(categories = cats) }
+            }
+            complaintRepository.getRooms().onSuccess { rms ->
+                _state.update { it.copy(rooms = rms) }
+            }
+        }
+    }
+
+    fun loadDepartments() {
+        scope.launch {
+            complaintRepository.getDepartments().onSuccess { depts ->
+                _state.update { it.copy(departments = depts) }
+            }
+        }
+    }
+
+    fun createCategory(name: String, locationType: String, onDone: () -> Unit) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.createCategory(name, locationType)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Category created") }
+                    loadCatalog()
+                    onDone()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to create category") }
+                }
+        }
+    }
+
+    fun updateCategory(categoryId: String, name: String, locationType: String, onDone: () -> Unit) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.updateCategory(categoryId, name, locationType)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Category updated") }
+                    loadCatalog()
+                    onDone()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to update category") }
+                }
+        }
+    }
+
+    fun deleteCategory(categoryId: String) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.deleteCategory(categoryId)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Category deleted") }
+                    loadCatalog()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to delete category") }
+                }
+        }
+    }
+
+    fun createRoom(type: String, name: String, building: String?, gender: String?, onDone: () -> Unit) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.createRoom(type, name, building, gender)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Location added") }
+                    loadCatalog()
+                    onDone()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to add location") }
+                }
+        }
+    }
+
+    fun updateRoom(roomId: String, type: String, name: String, building: String?, gender: String?, onDone: () -> Unit) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.updateRoom(roomId, type, name, building, gender)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Location updated") }
+                    loadCatalog()
+                    onDone()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to update location") }
+                }
+        }
+    }
+
+    fun deleteRoom(roomId: String) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.deleteRoom(roomId)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Location deleted") }
+                    loadCatalog()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to delete location") }
+                }
+        }
+    }
+
+    fun createDepartment(name: String, type: String, onDone: () -> Unit) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.createDepartment(name, type)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Department added") }
+                    loadDepartments()
+                    onDone()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to add department") }
+                }
+        }
+    }
+
+    fun updateDepartment(departmentId: String, name: String, type: String, onDone: () -> Unit) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.updateDepartment(departmentId, name, type)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Department updated") }
+                    loadDepartments()
+                    onDone()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to update department") }
+                }
+        }
+    }
+
+    fun deleteDepartment(departmentId: String) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            complaintRepository.deleteDepartment(departmentId)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Department deleted") }
+                    loadDepartments()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to delete department") }
+                }
+        }
+    }
+
+    fun createStudentByAdmin(
+        name: String,
+        email: String,
+        phone: String,
+        studentId: String,
+        department: String,
+        password: String,
+        onDone: () -> Unit,
+    ) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            authRepository.createStudentByAdmin(name, email, phone, studentId, department, password)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Student account created!") }
+                    loadUserAccounts()
+                    onDone()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to create student") }
+                }
+        }
+    }
+
+    fun updateStudentByAdmin(
+        userId: String,
+        name: String,
+        phone: String,
+        studentId: String,
+        department: String,
+        onDone: () -> Unit,
+    ) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            authRepository.updateStudentByAdmin(userId, name, phone, studentId, department)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Student updated!") }
+                    loadUserAccounts()
+                    onDone()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to update student") }
+                }
+        }
+    }
+
+    fun updateStaffByAdmin(
+        userId: String,
+        name: String,
+        email: String,
+        phone: String,
+        department: String,
+        onDone: () -> Unit,
+    ) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            authRepository.updateStaffByAdmin(userId, name, email, phone, department)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Staff updated!") }
+                    loadUserAccounts()
+                    loadStaff()
+                    onDone()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to update staff") }
+                }
+        }
+    }
+
+    fun deleteUserByAdmin(userId: String) {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            authRepository.deleteUserByAdmin(userId)
+                .onSuccess {
+                    _state.update { it.copy(isLoading = false, successMessage = "Account deleted") }
+                    loadUserAccounts()
+                    loadStaff()
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to delete account") }
+                }
+        }
+    }
+
+    fun loadMyNotifications() {
+        scope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null) }
+            complaintRepository.getMyNotifications()
+                .onSuccess { list ->
+                    _state.update { it.copy(isLoading = false, notifications = list) }
+                }
+                .onFailure { err ->
+                    _state.update { it.copy(isLoading = false, errorMessage = err.message ?: "Failed to load notifications") }
+                }
         }
     }
 

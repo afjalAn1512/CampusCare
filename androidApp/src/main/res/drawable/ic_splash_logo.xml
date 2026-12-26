@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+
+    <!-- Outer subtle animated ring (within Android 12+ 160dp safe circle) -->
+    <group
+        android:name="ring_group"
+        android:pivotX="144"
+        android:pivotY="144">
+        <path
+            android:name="ring_path"
+            android:pathData="M144,68 A76,76 0 1,1 143.99,68 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="4"
+            android:strokeAlpha="0.35"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M144,68 A76,76 0 0,1 220,144"
+            android:strokeColor="#D32F2F"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+    </group>
+
+    <!-- Main ADUST-inspired Shield -->
+    <group
+        android:name="shield_group"
+        android:pivotX="144"
+        android:pivotY="144"
+        android:scaleX="0.2"
+        android:scaleY="0.2">
+        <!-- Outer Crimson Border Shield -->
+        <path
+            android:fillColor="#D32F2F"
+            android:pathData="M96,96 L192,96 L192,146 C192,178 168,200 144,212 C120,200 96,178 96,146 Z" />
+        <!-- Inner Navy Shield Body -->
+        <path
+            android:fillColor="#162D4A"
+            android:pathData="M103,103 L185,103 L185,145 C185,172 165,192 144,203 C123,192 103,172 103,145 Z" />
+        <!-- Top Navy Header Bar -->
+        <path
+            android:fillColor="#1E3A5F"
+            android:pathData="M103,103 L185,103 L185,123 L103,123 Z" />
+        <!-- Inner White Crest -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M113,125 L175,125 L175,146 C175,165 160,180 144,189 C128,180 113,165 113,146 Z" />
+    </group>
+
+    <!-- Animated Open Book & Crimson Lotus Accent -->
+    <group
+        android:name="book_group"
+        android:pivotX="144"
+        android:pivotY="152"
+        android:translateY="16">
+        <!-- Left Book Page -->
+        <path
+            android:fillColor="#1E3A5F"
+            android:pathData="M122,138 C131,136 138,139 143,143 L143,162 C138,158 131,156 122,158 Z" />
+        <!-- Right Book Page -->
+        <path
+            android:fillColor="#2B4F7E"
+            android:pathData="M166,138 C157,136 150,139 145,143 L145,162 C150,158 157,156 166,158 Z" />
+        <!-- Crimson Water Lily / Care Accent -->
+        <path
+            android:fillColor="#D32F2F"
+            android:pathData="M144,166 L149,174 L156,171 L151,179 L144,182 L137,179 L132,171 L139,174 Z" />
+    </group>
+</vector>

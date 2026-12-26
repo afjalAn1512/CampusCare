@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { logoutApi } from '../../src/api/auth.api';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/utils/constants';
 
@@ -9,9 +10,13 @@ export default function ProfileScreen() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
 
-  const handleLogout = () => {
-    logout();
-    router.replace('/login');
+  const handleLogout = async () => {
+    try {
+      await logoutApi();
+    } finally {
+      logout();
+      router.replace('/login');
+    }
   };
 
   return (

@@ -9,6 +9,7 @@ import com.campuscare.exception.BadRequestException
 import com.campuscare.exception.UnauthorizedException
 import com.campuscare.model.Role
 import com.campuscare.model.UserDocument
+import com.campuscare.repository.DevCredentialStore
 import com.campuscare.repository.UserRepository
 import com.campuscare.security.JwtUtil
 import com.google.firebase.auth.FirebaseAuth
@@ -18,6 +19,7 @@ import org.springframework.http.MediaType
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClient
 import java.time.Instant
+import java.util.UUID
 
 @Service
 class AuthService(
@@ -25,10 +27,32 @@ class AuthService(
     private val jwtUtil: JwtUtil,
     private val appProperties: AppProperties,
     private val firebaseAuthProvider: ObjectProvider<FirebaseAuth>,
+    private val devCredentialStoreProvider: ObjectProvider<DevCredentialStore>,
 ) {
     private val restClient: RestClient = RestClient.create()
 
     fun register(request: RegisterRequest): RegisterResponse {
+        val devStore = devCredentialStoreProvider.ifAvailable
+        if (devStore != null) {
+            val uid = "dev-student-${UUID.randomUUID().toString().take(8)}"
+            devStore.register(request.email, uid, request.password)
+            val userDoc = UserDocument(
+                userId = uid,
+                name = request.name.trim(),
+                email = request.email.trim(),
+                phone = request.phone.trim(),
+                role = Role.STUDENT,
+                createdAt = Instant.now(),
+            )
+            userRepository.save(userDoc)
+            return RegisterResponse(
+                userId = userDoc.userId,
+                name = userDoc.name,
+                email = userDoc.email,
+                role = userDoc.role,
+            )
+        }
+
         val firebaseAuth = firebaseAuthProvider.ifAvailable
             ?: throw IllegalStateException("FirebaseAuth is not configured")
 
@@ -63,7 +87,11 @@ class AuthService(
     }
 
     fun login(request: LoginRequest): LoginResponse {
+        val devStore = devCredentialStoreProvider.ifAvailable
         val uid = when {
+            devStore != null && !request.email.isNullOrBlank() && !request.password.isNullOrBlank() ->
+                devStore.verify(request.email, request.password)
+                    ?: throw UnauthorizedException("Invalid email or password")
             !request.idToken.isNullOrBlank() -> verifyFirebaseIdToken(request.idToken)
             !request.email.isNullOrBlank() && !request.password.isNullOrBlank() ->
                 signInWithEmailAndPassword(request.email.trim(), request.password)

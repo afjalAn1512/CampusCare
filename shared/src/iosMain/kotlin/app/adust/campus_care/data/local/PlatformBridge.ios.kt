@@ -1,5 +1,6 @@
 package app.adust.campus_care.data.local
 
+import androidx.compose.runtime.Composable
 import app.adust.campus_care.domain.model.UserSession
 import platform.Foundation.NSUserDefaults
 
@@ -42,3 +43,6 @@ actual fun launchImagePicker(onPicked: (PickedImage?) -> Unit) {
     // Hook into SwiftUI PhotosPicker / PHPickerViewController on macOS/iOS host.
     onPicked(null)
 }
+
+@Composable
+actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) = Unit

@@ -2,6 +2,7 @@ package app.adust.campus_care.domain.usecase
 
 import app.adust.campus_care.domain.model.ComplaintCategory
 import app.adust.campus_care.domain.model.ComplaintStatus
+import app.adust.campus_care.domain.model.Role
 import app.adust.campus_care.domain.model.UserSession
 import app.adust.campus_care.domain.repository.AuthRepository
 import app.adust.campus_care.domain.repository.ComplaintRepository
@@ -24,6 +25,9 @@ class RegisterUseCase(private val authRepository: AuthRepository) {
         email: String,
         phone: String,
         password: String,
+        role: Role = Role.STUDENT,
+        studentId: String? = null,
+        department: String? = null,
     ): Result<Unit> {
         if (name.isBlank()) return Result.failure(IllegalArgumentException("Name is required"))
         if (email.isBlank() || !email.contains("@")) {
@@ -33,7 +37,15 @@ class RegisterUseCase(private val authRepository: AuthRepository) {
         if (password.length < 8) {
             return Result.failure(IllegalArgumentException("Password must be at least 8 characters"))
         }
-        return authRepository.register(name.trim(), email.trim(), phone.trim(), password)
+        return authRepository.registerWithRole(
+            name = name.trim(),
+            email = email.trim(),
+            phone = phone.trim(),
+            password = password,
+            role = role,
+            studentId = studentId?.trim()?.ifBlank { null },
+            department = department?.trim()?.ifBlank { null },
+        )
     }
 }
 
@@ -45,14 +57,16 @@ class SubmitComplaintUseCase(private val complaintRepository: ComplaintRepositor
         location: String,
         imageUrl: String?,
     ): Result<String> {
-        val validCategory = ComplaintCategory.fromValue(category)
-            ?: return Result.failure(IllegalArgumentException("Select a valid category"))
+        if (category.isBlank()) {
+            return Result.failure(IllegalArgumentException("Select a valid category"))
+        }
+        val resolvedCategory = ComplaintCategory.fromValue(category)?.displayName ?: category.trim()
         if (title.isBlank()) return Result.failure(IllegalArgumentException("Title is required"))
         if (location.isBlank()) return Result.failure(IllegalArgumentException("Room number / location is required"))
         if (description.isBlank()) return Result.failure(IllegalArgumentException("Description is required"))
 
         return complaintRepository.submitComplaint(
-            category = validCategory.displayName,
+            category = resolvedCategory,
             title = title.trim(),
             description = description.trim(),
             location = location.trim(),

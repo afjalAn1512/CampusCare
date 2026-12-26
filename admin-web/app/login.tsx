@@ -21,9 +21,9 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  if (token && user?.role === 'ADMIN') {
-    return <Redirect href="/dashboard" />;
-  }
+  if (token && user?.role === 'ADMIN') return <Redirect href="/dashboard" />;
+  if (token && user?.role === 'STAFF') return <Redirect href="/staff" />;
+  if (token && user?.role === 'STUDENT') return <Redirect href="/student" />;
 
   const handleSubmit = async () => {
     setError(null);
@@ -35,21 +35,22 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       const data = await loginApi(email.trim(), password);
-      if (data.role !== 'ADMIN') {
-        setError('Access denied: Admin account required.');
-        return;
-      }
       login(data.token, {
         userId: data.userId,
-        name: 'CampusCare Admin',
-        email: email.trim(),
+        name: data.name || 'User',
+        email: data.email || email.trim(),
+        phone: data.phone,
+        studentId: data.studentId,
+        department: data.department,
         role: data.role,
+        approvalStatus: data.approvalStatus,
       });
-      router.replace('/dashboard');
+
+      if (data.role === 'ADMIN') router.replace('/dashboard');
+      else if (data.role === 'STAFF') router.replace('/staff');
+      else router.replace('/student');
     } catch (err: any) {
-      const message =
-        err?.response?.data?.message || 'Login failed. Please check your credentials.';
-      setError(message);
+      setError(err?.message || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
@@ -59,7 +60,7 @@ export default function LoginScreen() {
     <View style={styles.page}>
       <View style={styles.card}>
         <Text style={styles.brand}>CampusCare</Text>
-        <Text style={styles.subtitle}>Admin Web Panel Login</Text>
+        <Text style={styles.subtitle}>Admin, Staff & Student Portal Login</Text>
 
         {error ? (
           <View style={styles.errorBox}>
@@ -76,7 +77,7 @@ export default function LoginScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
             style={styles.input}
-            accessibilityLabel="Admin email"
+            accessibilityLabel="Email"
           />
         </View>
 
@@ -89,7 +90,7 @@ export default function LoginScreen() {
             secureTextEntry
             onSubmitEditing={handleSubmit}
             style={styles.input}
-            accessibilityLabel="Admin password"
+            accessibilityLabel="Password"
           />
         </View>
 
@@ -110,6 +111,14 @@ export default function LoginScreen() {
             <Text style={styles.buttonText}>Login</Text>
           )}
         </Pressable>
+
+        <Pressable
+          onPress={() => router.push('/register')}
+          accessibilityRole="link"
+          style={styles.linkBtn}
+        >
+          <Text style={styles.linkText}>Need a Student or Staff account? Create Account</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -118,24 +127,24 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
+    minHeight: '100%',
     backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
-    minHeight: '100%' as unknown as number,
   },
   card: {
     width: '100%',
     maxWidth: 420,
     backgroundColor: COLORS.surface,
     borderRadius: 14,
-    padding: 28,
     borderWidth: 1,
     borderColor: COLORS.border,
-    gap: 16,
+    padding: 28,
+    gap: 14,
   },
   brand: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '800',
     color: COLORS.primary,
     textAlign: 'center',
@@ -144,10 +153,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textMuted,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   errorBox: {
-    backgroundColor: COLORS.dangerBg,
+    backgroundColor: '#FEE2E2',
     borderRadius: 8,
     padding: 12,
   },
@@ -170,26 +179,35 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
+    fontSize: 14,
     color: COLORS.text,
     backgroundColor: '#FFFFFF',
   },
   button: {
+    marginTop: 4,
     backgroundColor: COLORS.primary,
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
-    marginTop: 4,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonPressed: {
-    opacity: 0.88,
+    opacity: 0.9,
   },
   buttonText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+  },
+  linkBtn: {
+    marginTop: 6,
+    alignItems: 'center',
+  },
+  linkText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
